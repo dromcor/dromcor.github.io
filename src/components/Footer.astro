@@ -1,0 +1,58 @@
+---
+import { PROFILE } from '@/data/profile';
+import { getTranslations, type Lang } from '@/i18n/translations';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getTranslations(lang);
+const year = new Date().getFullYear();
+---
+
+<footer class="no-print border-t border-zinc-200 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-950/60">
+  <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
+    <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+      <div class="space-y-1.5">
+        <div class="flex items-center gap-2 font-mono text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+          <span class="text-emerald-600 dark:text-emerald-400">&gt;_</span>
+          <span>{PROFILE.name}</span>
+        </div>
+        <p class="text-xs text-zinc-600 dark:text-zinc-400">
+          {t.footer.builtWith}
+        </p>
+        <p class="font-mono text-[11px] text-zinc-500">
+          &copy; {year} {PROFILE.shortName}. {t.footer.rights}
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 text-sm">
+        <a
+          href={PROFILE.socials.github}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-lg border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-emerald-500/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        >
+          GitHub
+        </a>
+        <a
+          href={PROFILE.socials.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-lg border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-emerald-500/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        >
+          LinkedIn
+        </a>
+        <a
+          href={PROFILE.socials.x}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-lg border border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-emerald-500/60 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+        >
+          X / Twitter
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>

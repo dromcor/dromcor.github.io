@@ -1,0 +1,31 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout lang="es" title="404" alternateUrl="/en/">
+  <section class="mx-auto flex min-h-[65vh] max-w-2xl flex-col items-center justify-center px-4 text-center space-y-5">
+    <span class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-xs text-emerald-600 dark:text-emerald-400">
+      HTTP 404 · NOT_FOUND
+    </span>
+    <h1 class="text-4xl font-bold text-zinc-950 dark:text-white">
+      Ruta no encontrada / Route not found
+    </h1>
+    <p class="text-sm text-zinc-600 dark:text-zinc-400">
+      Usa el botón inferior o pulsa <kbd class="rounded border border-zinc-300 dark:border-zinc-700 px-1.5 py-0.5 font-mono text-xs">Ctrl + K</kbd> para navegar rápidamente.
+    </p>
+    <div class="flex gap-3 pt-2">
+      <a
+        href="/"
+        class="rounded-xl bg-zinc-950 dark:bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-emerald-400 transition-colors"
+      >
+        Inicio (ES)
+      </a>
+      <a
+        href="/en/"
+        class="rounded-xl border border-zinc-300 dark:border-zinc-700 px-5 py-2.5 text-sm font-semibold text-zinc-800 dark:text-zinc-200 hover:border-emerald-500/60 transition-colors"
+      >
+        Home (EN)
+      </a>
+    </div>
+  </section>
+</BaseLayout>

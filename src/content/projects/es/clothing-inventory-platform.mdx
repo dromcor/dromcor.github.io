@@ -1,0 +1,99 @@
+---
+title: "Plataforma E-Commerce & Gestión de Almacén Textil"
+subtitle: "Aplicación web transaccional de catálogo, stock y ventas con Java, Struts e Hibernate"
+summary: "Plataforma full-stack en ecosistema Java empresarial para una marca de ropa: administración de catálogo, control transaccional de inventario en MySQL y flujo completo de venta."
+lang: "es"
+slugKey: "clothing-inventory-platform"
+order: 3
+category: "Full-Stack Java & Persistencia"
+year: "2024"
+role: "Desarrollador Full-Stack Java"
+featured: true
+stack: ["Java", "Apache Struts", "Hibernate ORM", "JSP", "MySQL", "MVC Architecture"]
+repoUrl: "https://github.com/anarmr223/IT_TRABAJO"
+architectureType: "clothing-erp"
+metrics:
+  - label: "Arquitectura"
+    value: "MVC Multicapa"
+  - label: "Persistencia"
+    value: "Hibernate ORM + MySQL"
+  - label: "Control de stock"
+    value: "Transacciones ACID"
+  - label: "Módulos"
+    value: "Catálogo · Almacén · Venta"
+highlights:
+  - "Separación estricta entre controladores Struts, capa de servicios/DAO y entidades persistentes mapeadas con Hibernate."
+  - "Gestión transaccional de stock para garantizar que una venta nunca deje existencias inconsistentes en base de datos."
+  - "Flujos diferenciados para gestión de inventario (altas, tallas, precios) y experiencia de compra del cliente."
+---
+
+## 1. Contexto y Problema
+
+El comercio textil combina un catálogo con alta rotación (prendas, categorías, precios y existencias) con operaciones concurrentes de compra y reposición. Si la capa web accede directamente a SQL sin una capa de persistencia ni control transaccional, el sistema se vuelve frágil ante errores parciales y difícil de mantener.
+
+El proyecto aborda el desarrollo de una **plataforma integral para una marca de ropa** que unifica dos flujos esenciales:
+1. **Backoffice de almacén:** Alta de nuevas prendas, actualización de stock, gestión de precios y baja controlada.
+2. **Escaparate y proceso de venta:** Navegación del catálogo disponible, validación de existencias y registro atómico del pedido.
+
+## 2. Arquitectura Multicapa (MVC + ORM)
+
+El sistema se diseñó en capas desacopladas sobre el ecosistema Java empresarial:
+
+- **Capa de Presentación (JSP + Struts Tags):** Renderizado dinámico en servidor del catálogo, carrito y formularios de administración con validación previa.
+- **Capa de Control (`Action` en Apache Struts):** Enrutamiento declarativo de peticiones HTTP, validación de parámetros y despacho de vistas según el resultado (`SUCCESS`, `INPUT`, `ERROR`).
+- **Capa de Persistencia (Hibernate ORM + DAO):** Mapeo objeto-relacional de entidades (`Prenda`, `Usuario`, `Pedido`) sobre **MySQL**, encapsulando sesiones y transacciones ACID.
+
+## 3. Control Transaccional de Inventario (Java / Hibernate)
+
+Uno de los puntos más críticos en cualquier sistema de inventario es asegurar que la validación de existencias, el descuento de stock y el registro de la venta ocurran dentro de una **única unidad transaccional (ACID)** con `rollback` automático ante fallos:
+
+```java
+public class InventoryService {
+
+    private final SessionFactory sessionFactory;
+
+    public InventoryService(SessionFactory sessionFactory) {
+        this.sessionFactory = sessionFactory;
+    }
+
+    public void processSale(Long garmentId, int quantity) {
+        Transaction tx = null;
+        try (Session session = sessionFactory.openSession()) {
+            tx = session.beginTransaction();
+
+            Garment garment = session.get(Garment.class, garmentId);
+            if (garment == null) {
+                throw new IllegalArgumentException("Prenda no encontrada: " + garmentId);
+            }
+            if (garment.getStock() < quantity) {
+                throw new IllegalStateException("Stock insuficiente para completar la venta.");
+            }
+
+            garment.setStock(garment.getStock() - quantity);
+            session.merge(garment);
+
+            SaleRecord sale = new SaleRecord(garment, quantity, garment.getPrice() * quantity);
+            session.persist(sale);
+
+            tx.commit();
+        } catch (RuntimeException ex) {
+            if (tx != null && tx.isActive()) {
+                tx.rollback();
+            }
+            throw ex;
+        }
+    }
+}
+```
+
+## 4. Retos Resueltos y Aprendizajes
+
+- **Gestión del ciclo de vida de sesiones Hibernate:** Resolver problemas clásicos como `LazyInitializationException` obligó a comprender en profundidad los estados de entidad (*transient*, *persistent*, *detached*) y el alcance correcto de cada transacción.
+- **Diseño relacional normalizado:** Separar catálogo, usuarios y líneas de pedido evitó duplicación de datos históricos cuando cambia el precio de una prenda.
+- **Mantenibilidad en equipo:** Dividir acciones Struts por dominio funcional facilitó el trabajo paralelo en Git sin conflictos en controladores monolíticos.
+
+## 5. Siguientes Pasos / Qué Mejoraría Hoy
+
+- **Modernización a Spring Boot + API REST:** Migrar de Struts/JSP a un backend REST con Spring Boot, Spring Data JPA y DTOs inmutables desacoplados de las entidades JPA.
+- **Control de concurrencia optimista (`@Version`):** Añadir bloqueo optimista en Hibernate para evitar condiciones de carrera si dos compradores adquieren la última unidad simultáneamente.
+- **Tests de integración con Testcontainers:** Ejecutar la capa DAO contra una instancia efímera de MySQL en cada pipeline de CI.

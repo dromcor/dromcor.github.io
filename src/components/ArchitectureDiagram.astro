@@ -1,0 +1,173 @@
+---
+import type { Lang } from '@/i18n/translations';
+
+interface Props {
+  type: 'regression-c' | 'odoo-fitness' | 'clothing-erp';
+  lang: Lang;
+}
+
+const { type, lang } = Astro.props;
+const isEs = lang === 'es';
+---
+
+<div class="my-8 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/60 p-5 sm:p-6 overflow-x-auto">
+  <div class="flex items-center justify-between mb-4">
+    <span class="font-mono text-xs uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+      {isEs ? 'Diagrama de Arquitectura' : 'Architecture Blueprint'}
+    </span>
+    <span class="font-mono text-[11px] text-zinc-500">SVG · 0 KB JS</span>
+  </div>
+
+  {type === 'regression-c' && (
+    <svg
+      viewBox="0 0 820 230"
+      class="w-full min-w-[600px] h-auto text-zinc-800 dark:text-zinc-200"
+      role="img"
+      aria-label={isEs ? 'Pipeline de Regresión Lineal en C' : 'Linear Regression Pipeline in C'}
+    >
+      <defs>
+        <marker id="arrow-c" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+        </marker>
+      </defs>
+
+      <!-- Node 1 -->
+      <rect x="16" y="65" width="145" height="90" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="88" y="98" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-semibold">INPUT DATASET</text>
+      <text x="88" y="120" text-anchor="middle" class="fill-current text-[12px] font-medium">{isEs ? 'Vectores X, Y' : 'Arrays X, Y'}</text>
+      <text x="88" y="139" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">double *x, *y</text>
+
+      <line x1="161" y1="110" x2="205" y2="110" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-c)" />
+
+      <!-- Node 2 -->
+      <rect x="210" y="65" width="155" height="90" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="287" y="98" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-semibold">NORMALIZATION</text>
+      <text x="287" y="120" text-anchor="middle" class="fill-current text-[12px] font-medium">{isEs ? 'Escalado Z-Score' : 'Z-Score Scaling'}</text>
+      <text x="287" y="139" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">(x - μ) / σ</text>
+
+      <line x1="365" y1="110" x2="409" y2="110" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-c)" />
+
+      <!-- Node 3 (Loop highlight) -->
+      <rect x="414" y="42" width="195" height="136" rx="14" class="fill-emerald-500/10 stroke-emerald-500/60" stroke-width="1.75" />
+      <text x="511" y="72" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-bold">GRADIENT DESCENT LOOP</text>
+      <text x="511" y="98" text-anchor="middle" class="fill-current text-[12px] font-medium">ŷ = w·x + b</text>
+      <text x="511" y="120" text-anchor="middle" class="fill-zinc-500 font-mono text-[11px]">MSE = (1/N) Σ(ŷ - y)²</text>
+      <text x="511" y="142" text-anchor="middle" class="fill-zinc-500 font-mono text-[11px]">w ← w - α·∂MSE/∂w</text>
+      <text x="511" y="162" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px]">{isEs ? 'Parada: |ΔMSE| < ε' : 'Stop: |ΔMSE| < ε'}</text>
+
+      <!-- Feedback loop arrow -->
+      <path d="M 565 42 C 565 14, 455 14, 455 40" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-c)" />
+      <text x="511" y="15" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">epoch++</text>
+
+      <line x1="609" y1="110" x2="653" y2="110" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-c)" />
+
+      <!-- Node 4 -->
+      <rect x="658" y="65" width="146" height="90" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="731" y="98" text-anchor="middle" class="fill-cyan-600 dark:fill-cyan-400 font-mono text-[11px] font-semibold">OUTPUT MODEL</text>
+      <text x="731" y="120" text-anchor="middle" class="fill-current text-[12px] font-medium">{isEs ? 'Pesos Óptimos' : 'Optimal Weights'}</text>
+      <text x="731" y="139" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">w*, b*, R², MSE</text>
+    </svg>
+  )}
+
+  {type === 'odoo-fitness' && (
+    <svg
+      viewBox="0 0 820 245"
+      class="w-full min-w-[600px] h-auto text-zinc-800 dark:text-zinc-200"
+      role="img"
+      aria-label={isEs ? 'Arquitectura del Módulo UPOFitness en Odoo' : 'UPOFitness Odoo Module Architecture'}
+    >
+      <defs>
+        <marker id="arrow-odoo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+        </marker>
+      </defs>
+
+      <!-- Views Layer -->
+      <rect x="20" y="30" width="185" height="175" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="112" y="58" text-anchor="middle" class="fill-cyan-600 dark:fill-cyan-400 font-mono text-[11px] font-semibold">XML VIEWS (UI)</text>
+      <rect x="38" y="75" width="149" height="32" rx="7" class="fill-white dark:fill-zinc-900 stroke-zinc-300 dark:stroke-zinc-700" />
+      <text x="112" y="95" text-anchor="middle" class="fill-current text-[11px]">Calendar &amp; Kanban</text>
+      <rect x="38" y="116" width="149" height="32" rx="7" class="fill-white dark:fill-zinc-900 stroke-zinc-300 dark:stroke-zinc-700" />
+      <text x="112" y="136" text-anchor="middle" class="fill-current text-[11px]">Form &amp; Tree Views</text>
+      <rect x="38" y="157" width="149" height="32" rx="7" class="fill-white dark:fill-zinc-900 stroke-zinc-300 dark:stroke-zinc-700" />
+      <text x="112" y="177" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">ACL Security (CSV)</text>
+
+      <line x1="205" y1="118" x2="255" y2="118" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-odoo)" />
+
+      <!-- Domain ORM Layer -->
+      <rect x="260" y="20" width="300" height="195" rx="14" class="fill-emerald-500/10 stroke-emerald-500/60" stroke-width="1.75" />
+      <text x="410" y="48" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-bold">PYTHON / ODOO ORM MODELS</text>
+
+      <rect x="280" y="65" width="122" height="54" rx="8" class="fill-white dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" />
+      <text x="341" y="88" text-anchor="middle" class="fill-current font-mono text-[11px] font-semibold">fitness.member</text>
+      <text x="341" y="106" text-anchor="middle" class="fill-zinc-500 text-[10px]">{isEs ? 'Socios y cuotas' : 'Memberships'}</text>
+
+      <rect x="418" y="65" width="122" height="54" rx="8" class="fill-white dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" />
+      <text x="479" y="88" text-anchor="middle" class="fill-current font-mono text-[11px] font-semibold">fitness.session</text>
+      <text x="479" y="106" text-anchor="middle" class="fill-zinc-500 text-[10px]">{isEs ? 'Aforo y horarios' : 'Capacity & slots'}</text>
+
+      <rect x="280" y="136" width="122" height="58" rx="8" class="fill-white dark:fill-zinc-950 stroke-emerald-500/50" />
+      <text x="341" y="160" text-anchor="middle" class="fill-current font-mono text-[11px] font-semibold">fitness.booking</text>
+      <text x="341" y="179" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[9.5px]">@api.constrains</text>
+
+      <rect x="418" y="136" width="122" height="58" rx="8" class="fill-white dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" />
+      <text x="479" y="160" text-anchor="middle" class="fill-current font-mono text-[11px] font-semibold">fitness.payment</text>
+      <text x="479" y="179" text-anchor="middle" class="fill-zinc-500 text-[10px]">{isEs ? 'Pagos y estado' : 'Billing states'}</text>
+
+      <line x1="560" y1="118" x2="610" y2="118" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-odoo)" />
+
+      <!-- PostgreSQL -->
+      <rect x="615" y="55" width="185" height="125" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="707" y="88" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-semibold">POSTGRESQL DB</text>
+      <text x="707" y="114" text-anchor="middle" class="fill-current text-[12px] font-medium">{isEs ? 'Persistencia ACID' : 'ACID Persistence'}</text>
+      <text x="707" y="136" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">_sql_constraints</text>
+      <text x="707" y="155" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">stored computed fields</text>
+    </svg>
+  )}
+
+  {type === 'clothing-erp' && (
+    <svg
+      viewBox="0 0 820 225"
+      class="w-full min-w-[600px] h-auto text-zinc-800 dark:text-zinc-200"
+      role="img"
+      aria-label={isEs ? 'Arquitectura MVC Java, Struts e Hibernate' : 'Java, Struts & Hibernate MVC Architecture'}
+    >
+      <defs>
+        <marker id="arrow-java" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981" />
+        </marker>
+      </defs>
+
+      <!-- Presentation -->
+      <rect x="18" y="58" width="160" height="106" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="98" y="88" text-anchor="middle" class="fill-cyan-600 dark:fill-cyan-400 font-mono text-[11px] font-semibold">PRESENTATION</text>
+      <text x="98" y="112" text-anchor="middle" class="fill-current text-[12px] font-medium">JSP + Struts Tags</text>
+      <text x="98" y="134" text-anchor="middle" class="fill-zinc-500 text-[10.5px]">{isEs ? 'Tienda & Almacén' : 'Store & Backoffice'}</text>
+
+      <line x1="178" y1="111" x2="218" y2="111" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-java)" />
+
+      <!-- Controller -->
+      <rect x="223" y="58" width="168" height="106" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="307" y="88" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-semibold">CONTROLLER</text>
+      <text x="307" y="112" text-anchor="middle" class="fill-current text-[12px] font-medium">Apache Struts Actions</text>
+      <text x="307" y="134" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">struts.xml routing</text>
+
+      <line x1="391" y1="111" x2="431" y2="111" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-java)" />
+
+      <!-- Service + Hibernate -->
+      <rect x="436" y="42" width="192" height="138" rx="14" class="fill-emerald-500/10 stroke-emerald-500/60" stroke-width="1.75" />
+      <text x="532" y="72" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-bold">SERVICE + HIBERNATE</text>
+      <text x="532" y="99" text-anchor="middle" class="fill-current text-[12px] font-medium">InventoryService / DAO</text>
+      <text x="532" y="122" text-anchor="middle" class="fill-zinc-500 font-mono text-[10.5px]">SessionFactory &amp; TX</text>
+      <text x="532" y="145" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[10px]">{isEs ? 'Commit / Rollback ACID' : 'ACID Commit / Rollback'}</text>
+
+      <line x1="628" y1="111" x2="668" y2="111" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-java)" />
+
+      <!-- MySQL -->
+      <rect x="673" y="58" width="130" height="106" rx="12" class="fill-zinc-100 dark:fill-zinc-950 stroke-zinc-300 dark:stroke-zinc-700" stroke-width="1.5" />
+      <text x="738" y="88" text-anchor="middle" class="fill-emerald-600 dark:fill-emerald-400 font-mono text-[11px] font-semibold">MYSQL DB</text>
+      <text x="738" y="112" text-anchor="middle" class="fill-current text-[12px] font-medium">{isEs ? 'Catálogo & Stock' : 'Catalog & Stock'}</text>
+      <text x="738" y="134" text-anchor="middle" class="fill-zinc-500 font-mono text-[10px]">FKs + Indexes</text>
+    </svg>
+  )}
+</div>

@@ -1,0 +1,115 @@
+---
+title: "Regresión Lineal & Gradiente Descendente en C"
+subtitle: "Motor de entrenamiento supervisado implementado desde cero sin librerías externas"
+summary: "Implementación en C puro de regresión lineal con optimización iterativa por gradiente descendente, cálculo de función de coste MSE, normalización de datos y gestión manual de memoria."
+lang: "es"
+slugKey: "ai-linear-regression-c"
+order: 1
+category: "IA & Sistemas"
+year: "2025"
+role: "Autor & Desarrollador de Algoritmos"
+featured: true
+stack: ["C", "Gradient Descent", "Linear Algebra", "MSE Optimization", "Memory Management"]
+repoUrl: "https://github.com/dromcor/TRABAJO-SD"
+architectureType: "regression-c"
+metrics:
+  - label: "Dependencias externas"
+    value: "0 (C estándar)"
+  - label: "Complejidad por época"
+    value: "O(N · d)"
+  - label: "Criterio de parada"
+    value: "ΔMSE < ε"
+  - label: "Precisión numérica"
+    value: "double (IEEE 754)"
+highlights:
+  - "Derivación e implementación directa del descenso de gradiente sin depender de NumPy ni scikit-learn."
+  - "Control determinista del uso de memoria para datasets tabulares y métricas de convergencia por época."
+  - "Análisis de sensibilidad sobre la tasa de aprendizaje (α) para prevenir divergencia numérica."
+---
+
+## 1. Contexto y Problema
+
+En el ecosistema actual de Inteligencia Artificial es habitual entrenar modelos con dos líneas de `scikit-learn` o `PyTorch`. Sin embargo, dominar los fundamentos matemáticos y computacionales que ocurren bajo el capó es crucial para diagnosticar problemas reales de convergencia, estabilidad numérica y rendimiento.
+
+El objetivo de este proyecto fue **construir un motor completo de regresión lineal en lenguaje C puro**, capaz de ingerir conjuntos de datos numéricos, ajustar sus parámetros mediante **gradiente descendente (Batch Gradient Descent)** y reportar la evolución del error cuadrático medio (MSE) hasta converger.
+
+> **Reto principal:** Garantizar estabilidad numérica y convergencia rápida trabajando directamente sobre punteros, memoria dinámica y aritmética de punto flotante de doble precisión sin abstracciones de alto nivel.
+
+## 2. Formulación Matemática y Diseño
+
+Dado un conjunto de entrenamiento con $N$ muestras $(x_i, y_i)$, el modelo predice la salida mediante una función hipótesis lineal:
+
+- **Hipótesis:** `y_hat = w * x + b` (extensible a vector de pesos `w · x + b`)
+- **Función de coste (MSE):** Promedio de los errores cuadráticos entre predicciones y valores reales.
+- **Actualización de parámetros:** En cada iteración se calculan las derivadas parciales respecto a `w` y `b` sobre todo el lote y se actualiza simultáneamente en dirección contraria al gradiente escalado por la tasa de aprendizaje `alpha`.
+
+### Decisiones técnicas clave
+
+1. **Precisión `double` frente a `float`:** El acumulador de gradientes en datasets con muchas muestras sufre errores de redondeo con `float` de 32 bits. Usar `double` (64 bits) evita pérdida de precisión en las últimas épocas de convergencia.
+2. **Actualización simultánea de pesos:** Los gradientes `dw` y `db` se acumulan completamente antes de mutar `w` y `b`. Mutar `w` antes de calcular `db` introduciría sesgo en la dirección de descenso.
+3. **Parada temprana por tolerancia (`epsilon`):** Además del límite máximo de épocas, el algoritmo detiene el entrenamiento cuando `|cost_prev - cost_curr| < epsilon`, evitando ciclos de CPU desperdiciados.
+
+## 3. Núcleo del Algoritmo (C)
+
+Este fragmento resume el bucle de entrenamiento y control de convergencia sobre estructuras contiguas en memoria para aprovechar la localidad de caché de la CPU:
+
+```c
+typedef struct {
+    double weight;
+    double bias;
+    double learning_rate;
+    double tolerance;
+    int max_epochs;
+} LinearModel;
+
+double compute_mse(const double *x, const double *y, size_t n, double w, double b) {
+    double total_error = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        double diff = (w * x[i] + b) - y[i];
+        total_error += diff * diff;
+    }
+    return total_error / (double)n;
+}
+
+int train_gradient_descent(LinearModel *model, const double *x, const double *y, size_t n) {
+    if (!model || !x || !y || n == 0) return -1;
+
+    double prev_cost = compute_mse(x, y, n, model->weight, model->bias);
+
+    for (int epoch = 0; epoch < model->max_epochs; epoch++) {
+        double grad_w = 0.0;
+        double grad_b = 0.0;
+
+        for (size_t i = 0; i < n; i++) {
+            double error = (model->weight * x[i] + model->bias) - y[i];
+            grad_w += error * x[i];
+            grad_b += error;
+        }
+
+        /* Factor 2/N derivado de d/dw MSE */
+        double scale = 2.0 / (double)n;
+        model->weight -= model->learning_rate * (grad_w * scale);
+        model->bias   -= model->learning_rate * (grad_b * scale);
+
+        double curr_cost = compute_mse(x, y, n, model->weight, model->bias);
+        if (fabs(prev_cost - curr_cost) < model->tolerance) {
+            return epoch + 1; /* Convergencia alcanzada */
+        }
+        prev_cost = curr_cost;
+    }
+
+    return model->max_epochs;
+}
+```
+
+## 4. Retos Resueltos y Aprendizajes
+
+- **Sensibilidad al *learning rate* (`α`):** Sin escalado de características (*feature scaling*), valores grandes en `x` provocaban explosión del gradiente (`NaN`). Aplicar estandarización Z-score previa estabilizó el descenso y redujo las épocas necesarias en más de un orden de magnitud.
+- **Validación frente a solución analítica:** Contrasté los coeficientes convergidos por gradiente descendente con la ecuación normal de mínimos cuadrados ordinarios (OLS) para verificar precisión hasta el sexto decimal.
+- **Higiene de memoria:** Comprobación estricta de punteros nulos, liberación determinista de buffers y compilación limpia con `-Wall -Wextra -O2`.
+
+## 5. Siguientes Pasos / Qué Mejoraría Hoy
+
+- **Compilación a WebAssembly (Emscripten):** Exponer `train_gradient_descent` en el navegador para visualizar la superficie de error en tiempo real.
+- **Regularización L2 (Ridge) y Mini-Batch SGD:** Añadir penalización de pesos y soporte multivariante sobre matrices densas con optimizaciones SIMD/AVX.
+- **Suite de pruebas automatizadas en C:** Integrar pruebas unitarias (Unity/Criterion) y análisis de fugas con Valgrind / AddressSanitizer en CI.

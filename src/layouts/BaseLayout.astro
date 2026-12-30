@@ -1,0 +1,112 @@
+---
+import '@fontsource/inter/400.css';
+import '@fontsource/inter/500.css';
+import '@fontsource/inter/600.css';
+import '@fontsource/inter/700.css';
+import '@fontsource/space-grotesk/500.css';
+import '@fontsource/space-grotesk/600.css';
+import '@fontsource/space-grotesk/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@/styles/global.css';
+
+import { getCollection } from 'astro:content';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import DualModeShell from '@/components/DualModeShell';
+import { getTranslations, type Lang } from '@/i18n/translations';
+import type { TerminalProjectSummary } from '@/lib/terminalEngine';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  alternateUrl?: string;
+  hideChrome?: boolean;
+}
+
+const { lang, title, description, alternateUrl, hideChrome = false } = Astro.props;
+const t = getTranslations(lang);
+const pageTitle = title ? `${title} | Diego Romero` : t.meta.title;
+const pageDescription = description ?? t.meta.description;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? 'https://dromcor.github.io');
+
+const allProjects = await getCollection('projects', (entry) => entry.data.lang === lang);
+const projectSummaries: TerminalProjectSummary[] = allProjects
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((entry) => ({
+    slugKey: entry.data.slugKey,
+    title: entry.data.title,
+    category: entry.data.category,
+    year: entry.data.year,
+    stack: entry.data.stack,
+    repoUrl: entry.data.repoUrl,
+  }));
+
+const computedAlternateUrl =
+  alternateUrl ??
+  (lang === 'es'
+    ? Astro.url.pathname === '/'
+      ? '/en/'
+      : `/en${Astro.url.pathname}`
+    : Astro.url.pathname.replace(/^\/en(?=\/|$)/, '') || '/');
+---
+
+<!doctype html>
+<html lang={lang} class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={pageDescription} />
+    <meta name="author" content="Diego Romero Corredera" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href={canonicalUrl.href} />
+    <link rel="alternate" hreflang={lang === 'es' ? 'en' : 'es'} href={new URL(computedAlternateUrl, Astro.site ?? 'https://dromcor.github.io').href} />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
+    <meta property="og:url" content={canonicalUrl.href} />
+    <meta property="og:locale" content={lang === 'es' ? 'es_ES' : 'en_US'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
+
+    <title>{pageTitle}</title>
+
+    <!-- Prevent theme flash before paint -->
+    <script is:inline>
+      (function () {
+        try {
+          const saved = localStorage.getItem('theme');
+          const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const theme = saved === 'light' || saved === 'dark' ? saved : (prefersDark ? 'dark' : 'dark');
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+        } catch {
+          document.documentElement.classList.add('dark');
+        }
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen flex flex-col bg-zinc-50 text-zinc-900 dark:bg-[#09090b] dark:text-zinc-100 antialiased selection:bg-emerald-500/25">
+    {!hideChrome && <Header lang={lang} alternateUrl={computedAlternateUrl} />}
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    {!hideChrome && <Footer lang={lang} />}
+
+    {!hideChrome && (
+      <DualModeShell
+        client:idle
+        lang={lang}
+        alternateUrl={computedAlternateUrl}
+        projects={projectSummaries}
+      />
+    )}
+  </body>
+</html>

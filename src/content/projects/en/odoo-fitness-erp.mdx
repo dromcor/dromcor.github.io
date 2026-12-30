@@ -1,0 +1,107 @@
+---
+title: "UPOFitness — Custom Odoo ERP Module"
+subtitle: "End-to-end gym bookings, billing, and scheduling system on Python & PostgreSQL"
+summary: "Custom Odoo ERP module written in Python to centralize gym operations: member lifecycle, capacity-controlled group sessions, bookings, recurring payments, and role-based workflows."
+lang: "en"
+slugKey: "odoo-fitness-erp"
+order: 2
+category: "ERP & Information Systems"
+year: "2025"
+role: "Backend & ERP Modeling Developer"
+featured: true
+stack: ["Python", "Odoo ORM", "PostgreSQL", "XML Views", "Business Workflows"]
+repoUrl: "https://github.com/mvidcar/TSI---UPOFITNESS"
+architectureType: "odoo-fitness"
+metrics:
+  - label: "Data Engine"
+    value: "Odoo ORM + PostgreSQL"
+  - label: "Core Entities"
+    value: "Members · Classes · Billing"
+  - label: "Domain Rules"
+    value: "Capacity & State Machine"
+  - label: "Access Control"
+    value: "Role-based ACL (CSV)"
+highlights:
+  - "Clean relational modeling on top of Odoo ORM using stored computed fields, SQL constraints, and Python validations."
+  - "Automated seat capacity enforcement and booking state transitions preventing class overbooking."
+  - "Declarative XML views (Tree, Form, Kanban, and Calendar) tailored to front-desk staff and management."
+---
+
+## 1. Context & Problem
+
+Many fitness centers still track memberships, group class schedules, and monthly billing across disconnected spreadsheets. This leads to **class overbooking**, hard-to-trace unpaid fees, and zero real-time visibility into peak occupancy hours.
+
+To address this, we engineered **UPOFitness**, a vertical **Odoo** module extending the ERP with a dedicated fitness management domain that guarantees transactional integrity and operational visibility from a single source of truth.
+
+## 2. Architecture & Data Modeling
+
+The module adheres to **Odoo's modular MVC architecture**, cleanly isolating Python business rules, declarative XML views, and access control definitions:
+
+- **Domain Models (`models/`):** `fitness.member`, `fitness.class`, `fitness.booking`, and `fitness.payment` connected through `Many2one` and `One2many` relationships.
+- **Data Integrity:** Layered validation combining `@api.constrains` (domain checks on schedule overlaps and capacity) with PostgreSQL-level `_sql_constraints`.
+- **Multi-Perspective Views (`views/`):** Calendar view for scheduling, Kanban board grouped by booking status, and forms featuring an interactive workflow status bar.
+- **Security (`security/ir.model.access.csv`):** Granular CRUD permissions separating gym managers from front-desk operators.
+
+## 3. Business Logic in Python (Odoo ORM)
+
+The pattern below shows how stored computed fields and domain constraints enforce seat capacity and real-time occupancy analytics:
+
+```python
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+
+
+class FitnessSession(models.Model):
+    _name = "upofitness.session"
+    _description = "Scheduled Gym Class Session"
+
+    name = fields.Char(string="Class Name", required=True)
+    start_time = fields.Datetime(string="Start Time", required=True)
+    capacity = fields.Integer(string="Max Capacity", default=20, required=True)
+    booking_ids = fields.One2many("upofitness.booking", "session_id", string="Bookings")
+
+    occupied_seats = fields.Integer(
+        string="Occupied Seats",
+        compute="_compute_occupancy",
+        store=True,
+    )
+    occupancy_rate = fields.Float(
+        string="Occupancy (%)",
+        compute="_compute_occupancy",
+        store=True,
+    )
+
+    @api.depends("booking_ids.state", "capacity")
+    def _compute_occupancy(self):
+        for session in self:
+            confirmed = session.booking_ids.filtered(lambda b: b.state == "confirmed")
+            session.occupied_seats = len(confirmed)
+            session.occupancy_rate = (
+                (session.occupied_seats / session.capacity) * 100.0
+                if session.capacity > 0
+                else 0.0
+            )
+
+    @api.constrains("booking_ids", "capacity")
+    def _check_capacity_limit(self):
+        for session in self:
+            confirmed_count = len(
+                session.booking_ids.filtered(lambda b: b.state == "confirmed")
+            )
+            if confirmed_count > session.capacity:
+                raise ValidationError(
+                    "Cannot confirm booking: maximum session capacity reached."
+                )
+```
+
+## 4. Challenges Solved & Takeaways
+
+- **Efficient stored analytics:** Pairing `store=True` with explicit `@api.depends` paths made occupancy metrics queryable and groupable directly in PostgreSQL without slowing down list views.
+- **Operator-first workflows:** Modeling real front-desk flows led to one-click transitions (*draft → confirmed → cancelled*) that immediately recompute available capacity.
+- **Team collaboration:** Coordinated schema changes, XML views, and ACL definitions over Git while keeping the module cleanly installable on any vanilla Odoo instance.
+
+## 5. What I Would Improve Next
+
+- **Native `account.move` integration:** Automatically tie recurring memberships to Odoo's accounting engine for automated PDF invoicing and payment reconciliation.
+- **Member Churn Prediction:** Leverage attendance history in PostgreSQL with a Python ML pipeline to flag dropping engagement early.
+- **Customer Portal / REST API:** Expose authenticated endpoints so members can book classes directly from a mobile companion app.

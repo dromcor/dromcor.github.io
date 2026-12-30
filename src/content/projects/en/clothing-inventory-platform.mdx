@@ -1,0 +1,99 @@
+---
+title: "Apparel E-Commerce & Warehouse Management Platform"
+subtitle: "Transactional catalog, inventory, and sales web app built with Java, Struts & Hibernate"
+summary: "Enterprise Java full-stack platform for an apparel brand covering catalog administration, ACID-backed MySQL stock control, and end-to-end checkout workflows."
+lang: "en"
+slugKey: "clothing-inventory-platform"
+order: 3
+category: "Full-Stack Java & Persistence"
+year: "2024"
+role: "Java Full-Stack Developer"
+featured: true
+stack: ["Java", "Apache Struts", "Hibernate ORM", "JSP", "MySQL", "MVC Architecture"]
+repoUrl: "https://github.com/anarmr223/IT_TRABAJO"
+architectureType: "clothing-erp"
+metrics:
+  - label: "Architecture"
+    value: "Layered MVC"
+  - label: "Persistence"
+    value: "Hibernate ORM + MySQL"
+  - label: "Stock Integrity"
+    value: "ACID Transactions"
+  - label: "Core Modules"
+    value: "Catalog · Warehouse · Sales"
+highlights:
+  - "Strict separation across Struts controllers, DAO/service logic, and Hibernate-mapped domain entities."
+  - "Transactional inventory updates ensuring sales never leave negative or inconsistent stock counts."
+  - "Dedicated workflows for warehouse management (item onboarding, stock updates) and customer storefront purchasing."
+---
+
+## 1. Context & Problem
+
+Apparel retail requires managing a high-turnover catalog (items, pricing, stock levels) alongside simultaneous purchase and restock operations. Without a structured persistence layer and explicit transaction boundaries, partial failures quickly corrupt inventory counts and make maintenance painful.
+
+This project delivers an **end-to-end platform for a clothing brand** unifying two core operational flows:
+1. **Warehouse Backoffice:** Uploading new apparel items, editing stock levels, updating prices, and managing catalog availability.
+2. **Customer Storefront & Sales:** Browsing available items, verifying live stock, and recording atomic sales transactions.
+
+## 2. Layered Architecture (MVC + ORM)
+
+The application follows a decoupled enterprise Java architecture:
+
+- **Presentation Layer (JSP + Struts Tags):** Server-rendered catalog listings, administration forms, and validation feedback.
+- **Controller Layer (Apache Struts Actions):** Declarative HTTP request routing, input validation, and outcome dispatching (`SUCCESS`, `INPUT`, `ERROR`).
+- **Persistence Layer (Hibernate ORM + DAO):** Object-relational mapping of domain entities (`Garment`, `User`, `SaleRecord`) over **MySQL**, encapsulating session lifecycle and ACID transaction boundaries.
+
+## 3. Transactional Inventory Control (Java / Hibernate)
+
+A critical requirement in any warehouse platform is guaranteeing that stock verification, deduction, and order creation execute inside a **single atomic transaction** with automatic rollback on failure:
+
+```java
+public class InventoryService {
+
+    private final SessionFactory sessionFactory;
+
+    public InventoryService(SessionFactory sessionFactory) {
+        this.sessionFactory = sessionFactory;
+    }
+
+    public void processSale(Long garmentId, int quantity) {
+        Transaction tx = null;
+        try (Session session = sessionFactory.openSession()) {
+            tx = session.beginTransaction();
+
+            Garment garment = session.get(Garment.class, garmentId);
+            if (garment == null) {
+                throw new IllegalArgumentException("Garment not found: " + garmentId);
+            }
+            if (garment.getStock() < quantity) {
+                throw new IllegalStateException("Insufficient stock to complete sale.");
+            }
+
+            garment.setStock(garment.getStock() - quantity);
+            session.merge(garment);
+
+            SaleRecord sale = new SaleRecord(garment, quantity, garment.getPrice() * quantity);
+            session.persist(sale);
+
+            tx.commit();
+        } catch (RuntimeException ex) {
+            if (tx != null && tx.isActive()) {
+                tx.rollback();
+            }
+            throw ex;
+        }
+    }
+}
+```
+
+## 4. Challenges Solved & Takeaways
+
+- **Hibernate session lifecycle mastery:** Diagnosing classic issues such as `LazyInitializationException` deepened my grasp of entity states (*transient*, *persistent*, *detached*) and proper transaction scoping.
+- **Normalized relational schema:** Separating catalog records from order line items prevented price updates from rewriting historical sales totals.
+- **Parallel team development:** Organizing Struts actions by domain module minimized merge conflicts across teammates.
+
+## 5. What I Would Improve Next
+
+- **Spring Boot + REST Modernization:** Migrate from Struts/JSP to a Spring Boot REST API with Spring Data JPA and immutable DTOs decoupled from persistence entities.
+- **Optimistic Concurrency Control (`@Version`):** Add Hibernate optimistic locking to guard against race conditions when two buyers purchase the last remaining unit simultaneously.
+- **Integration Testing with Testcontainers:** Run repository tests against ephemeral MySQL containers on every CI pull request.

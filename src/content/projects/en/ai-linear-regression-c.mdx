@@ -1,0 +1,115 @@
+---
+title: "Linear Regression & Gradient Descent in C"
+subtitle: "From-scratch supervised learning engine with zero external dependencies"
+summary: "Pure C implementation of linear regression featuring iterative batch gradient descent, MSE cost evaluation, numerical stabilization, and explicit memory management."
+lang: "en"
+slugKey: "ai-linear-regression-c"
+order: 1
+category: "AI & Systems"
+year: "2025"
+role: "Author & Algorithm Developer"
+featured: true
+stack: ["C", "Gradient Descent", "Linear Algebra", "MSE Optimization", "Memory Management"]
+repoUrl: "https://github.com/dromcor/TRABAJO-SD"
+architectureType: "regression-c"
+metrics:
+  - label: "External dependencies"
+    value: "0 (Standard C)"
+  - label: "Per-epoch complexity"
+    value: "O(N · d)"
+  - label: "Stopping criterion"
+    value: "ΔMSE < ε"
+  - label: "Numerical precision"
+    value: "double (IEEE 754)"
+highlights:
+  - "Direct mathematical derivation and implementation of gradient descent without NumPy or scikit-learn."
+  - "Deterministic memory layout over contiguous arrays for CPU cache locality and epoch-level convergence logging."
+  - "Sensitivity analysis on learning rate (α) and feature scaling to prevent numerical divergence."
+---
+
+## 1. Context & Problem
+
+In modern AI workflows it is easy to fit a regression model in two lines of `scikit-learn` or `PyTorch`. Yet understanding the numerical optimization and memory behavior beneath those abstractions is essential when debugging slow convergence, exploding gradients, or performance bottlenecks.
+
+The goal of this project was to **build a complete linear regression training engine in pure C**, capable of ingesting tabular numerical datasets, fitting parameters via **Batch Gradient Descent**, and tracking Mean Squared Error (MSE) convergence epoch by epoch.
+
+> **Core challenge:** Ensuring numerical stability and fast convergence while operating directly on raw pointers, heap allocations, and IEEE 754 floating-point arithmetic.
+
+## 2. Mathematical Formulation & Design
+
+Given a training set of $N$ samples $(x_i, y_i)$, the model fits a linear hypothesis:
+
+- **Hypothesis:** `y_hat = w * x + b` (extensible to a weight vector `w · x + b`)
+- **Loss function (MSE):** Average squared residual between predicted and observed outputs.
+- **Parameter update:** Each epoch computes partial derivatives with respect to `w` and `b` across the dataset and updates both simultaneously in the opposite direction of the gradient scaled by `alpha`.
+
+### Key Engineering Decisions
+
+1. **`double` over `float` precision:** Accumulating gradients across many samples with 32-bit floats introduces rounding drift. Using 64-bit `double` preserves convergence fidelity near the minimum.
+2. **Simultaneous weight updates:** Both `grad_w` and `grad_b` are fully accumulated before mutating `weight` and `bias`, preventing biased step directions within the same epoch.
+3. **Early stopping via tolerance (`epsilon`):** Beyond a hard `max_epochs` bound, training halts as soon as `|prev_cost - curr_cost| < epsilon`, avoiding wasted CPU cycles.
+
+## 3. Core Training Loop (C)
+
+The snippet below captures the contiguous-array optimization loop and convergence guard:
+
+```c
+typedef struct {
+    double weight;
+    double bias;
+    double learning_rate;
+    double tolerance;
+    int max_epochs;
+} LinearModel;
+
+double compute_mse(const double *x, const double *y, size_t n, double w, double b) {
+    double total_error = 0.0;
+    for (size_t i = 0; i < n; i++) {
+        double diff = (w * x[i] + b) - y[i];
+        total_error += diff * diff;
+    }
+    return total_error / (double)n;
+}
+
+int train_gradient_descent(LinearModel *model, const double *x, const double *y, size_t n) {
+    if (!model || !x || !y || n == 0) return -1;
+
+    double prev_cost = compute_mse(x, y, n, model->weight, model->bias);
+
+    for (int epoch = 0; epoch < model->max_epochs; epoch++) {
+        double grad_w = 0.0;
+        double grad_b = 0.0;
+
+        for (size_t i = 0; i < n; i++) {
+            double error = (model->weight * x[i] + model->bias) - y[i];
+            grad_w += error * x[i];
+            grad_b += error;
+        }
+
+        /* 2/N factor from d/dw MSE */
+        double scale = 2.0 / (double)n;
+        model->weight -= model->learning_rate * (grad_w * scale);
+        model->bias   -= model->learning_rate * (grad_b * scale);
+
+        double curr_cost = compute_mse(x, y, n, model->weight, model->bias);
+        if (fabs(prev_cost - curr_cost) < model->tolerance) {
+            return epoch + 1; /* Convergence reached */
+        }
+        prev_cost = curr_cost;
+    }
+
+    return model->max_epochs;
+}
+```
+
+## 4. Challenges Solved & Takeaways
+
+- **Learning rate (`α`) sensitivity:** On unscaled features, large `x` magnitudes caused gradient overflow (`NaN`). Adding Z-score standardization prior to fitting stabilized updates and cut epochs-to-convergence by over an order of magnitude.
+- **Analytical cross-verification:** Validated converged coefficients against closed-form Ordinary Least Squares (OLS) solutions to verify accuracy up to six decimal places.
+- **Memory hygiene:** Defensive null-pointer guards, deterministic cleanup of dynamically allocated buffers, and warning-free compilation under `-Wall -Wextra -O2`.
+
+## 5. What I Would Improve Next
+
+- **WebAssembly target (Emscripten):** Compile the C engine to WASM so visitors can interactively place points and watch convergence live in the browser.
+- **L2 Regularization (Ridge) & Mini-Batch SGD:** Extend to multivariate dense matrices with Ridge penalty and SIMD/AVX vectorization.
+- **Automated C test harness:** Integrate unit tests plus Valgrind / AddressSanitizer checks directly in CI.

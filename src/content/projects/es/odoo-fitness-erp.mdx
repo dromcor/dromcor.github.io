@@ -1,0 +1,107 @@
+---
+title: "UPOFitness — Módulo ERP Personalizado en Odoo"
+subtitle: "Sistema integral de gestión de reservas, pagos y horarios sobre Python y PostgreSQL"
+summary: "Módulo personalizado de Odoo desarrollado en Python para centralizar la operativa de un gimnasio: control de socios, clases grupales con aforo, reservas, cuotas y flujos de facturación."
+lang: "es"
+slugKey: "odoo-fitness-erp"
+order: 2
+category: "ERP & Sistemas de Información"
+year: "2025"
+role: "Desarrollador Backend & Modelado ERP"
+featured: true
+stack: ["Python", "Odoo ORM", "PostgreSQL", "XML Views", "Business Workflows"]
+repoUrl: "https://github.com/mvidcar/TSI---UPOFITNESS"
+architectureType: "odoo-fitness"
+metrics:
+  - label: "Motor de datos"
+    value: "Odoo ORM + PostgreSQL"
+  - label: "Entidades clave"
+    value: "Socios · Clases · Pagos"
+  - label: "Reglas de dominio"
+    value: "Aforo y estados autom."
+  - label: "Control de acceso"
+    value: "ACL por roles (CSV)"
+highlights:
+  - "Diseño relacional limpio sobre el ORM de Odoo con campos computados, restricciones SQL y validaciones Python."
+  - "Gestión automatizada de aforo máximo y transiciones de estado en reservas para evitar overbooking."
+  - "Vistas declarativas en XML (Tree, Form, Kanban y Calendar) adaptadas a recepción, monitores y dirección."
+---
+
+## 1. Contexto y Problema
+
+Muchos centros deportivos gestionan sus altas de clientes, horarios de clases dirigidas y pagos mensuales con hojas de cálculo desconectadas. Eso provoca **dobles reservas (overbooking)**, cuotas impagadas difíciles de rastrear y falta de visibilidad sobre la ocupación real de cada franja horaria.
+
+Para resolverlo, desarrollamos **UPOFitness**, un módulo vertical sobre **Odoo** que extiende el ERP con un dominio completo para la administración integral de un gimnasio, garantizando integridad transaccional y trazabilidad desde un único sistema de información.
+
+## 2. Arquitectura y Modelado de Datos
+
+La arquitectura sigue el patrón **MVC modular de Odoo**, separando estrictamente la capa de negocio en Python, la capa de presentación declarativa en XML y la seguridad de acceso mediante listas de control (ACL):
+
+- **Modelos de dominio (`models/`):** `fitness.member`, `fitness.class`, `fitness.booking` y `fitness.payment`, vinculados mediante relaciones `Many2one` y `One2many`.
+- **Integridad de negocio:** Uso combinado de `@api.constrains` (validación lógica de solapamientos y cupos) y `_sql_constraints` (unicidad a nivel de PostgreSQL).
+- **Vistas multi-perspectiva (`views/`):** Vista de calendario para horarios, vista Kanban agrupada por estado de reserva y formularios con *status bar* interactiva.
+- **Seguridad (`security/ir.model.access.csv`):** Separación de permisos entre administradores del centro y personal operativo.
+
+## 3. Lógica de Negocio en Python (Odoo ORM)
+
+El siguiente patrón ilustra cómo se garantiza la coherencia entre plazas ocupadas, campos computados almacenados y validación de aforo en cada reserva:
+
+```python
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
+
+
+class FitnessSession(models.Model):
+    _name = "upofitness.session"
+    _description = "Sesión dirigida de gimnasio"
+
+    name = fields.Char(string="Actividad", required=True)
+    start_time = fields.Datetime(string="Inicio", required=True)
+    capacity = fields.Integer(string="Aforo máximo", default=20, required=True)
+    booking_ids = fields.One2many("upofitness.booking", "session_id", string="Reservas")
+
+    occupied_seats = fields.Integer(
+        string="Plazas ocupadas",
+        compute="_compute_occupancy",
+        store=True,
+    )
+    occupancy_rate = fields.Float(
+        string="Ocupación (%)",
+        compute="_compute_occupancy",
+        store=True,
+    )
+
+    @api.depends("booking_ids.state", "capacity")
+    def _compute_occupancy(self):
+        for session in self:
+            confirmed = session.booking_ids.filtered(lambda b: b.state == "confirmed")
+            session.occupied_seats = len(confirmed)
+            session.occupancy_rate = (
+                (session.occupied_seats / session.capacity) * 100.0
+                if session.capacity > 0
+                else 0.0
+            )
+
+    @api.constrains("booking_ids", "capacity")
+    def _check_capacity_limit(self):
+        for session in self:
+            confirmed_count = len(
+                session.booking_ids.filtered(lambda b: b.state == "confirmed")
+            )
+            if confirmed_count > session.capacity:
+                raise ValidationError(
+                    "No es posible confirmar la reserva: se ha alcanzado el aforo máximo."
+                )
+```
+
+## 4. Retos Resueltos y Aprendizajes
+
+- **Consistencia de campos computados:** Marcar `store=True` junto con dependencias precisas en `@api.depends` permitió filtrar y agrupar sesiones por tasa de ocupación directamente desde SQL sin penalizar el rendimiento al listar cientos de clases.
+- **Diseño orientado a operación real:** Pensar en el flujo de trabajo de recepción llevó a incorporar acciones de un clic para pasar una reserva de *borrador* a *confirmada* o *cancelada*, recalculando métricas de ocupación al instante.
+- **Colaboración en equipo:** Integración de modelos, vistas XML y reglas de seguridad en Git manteniendo una estructura de módulo desacoplada y fácil de instalar en cualquier instancia Odoo.
+
+## 5. Siguientes Pasos / Qué Mejoraría Hoy
+
+- **Integración nativa con `account.move`:** Vincular automáticamente cada suscripción y pago al módulo contable de Odoo para emitir facturas PDF y gestionar remesas.
+- **Analítica predictiva de abandono (Churn):** Explotar el histórico de asistencia en PostgreSQL con un modelo en Python para detectar socios con caída de frecuencia y activar alertas de retención.
+- **API REST / Portal de cliente:** Exponer endpoints autenticados para que los socios reserven clases desde una app móvil o portal web externo.

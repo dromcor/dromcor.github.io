@@ -1,0 +1,135 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { PROFILE } from '@/data/profile';
+import { getLocalizedPath, getTranslations, type Lang } from '@/i18n/translations';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getTranslations(lang);
+const alternateUrl = lang === 'es' ? '/en/cv/' : '/cv/';
+const homeUrl = getLocalizedPath(lang, '/');
+
+const projects = (await getCollection('projects', (entry) => entry.data.lang === lang)).sort(
+  (a, b) => a.data.order - b.data.order
+);
+---
+
+<BaseLayout lang={lang} title={t.cv.title} alternateUrl={alternateUrl}>
+  <section class="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8">
+    <!-- Action bar (hidden when printing) -->
+    <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
+      <a
+        href={homeUrl}
+        class="inline-flex items-center gap-2 font-mono text-xs text-zinc-600 dark:text-zinc-400 hover:text-emerald-600 dark:hover:text-emerald-400"
+      >
+        <span>←</span>
+        <span>{t.cv.backPortfolio}</span>
+      </a>
+      <button
+        type="button"
+        onclick="window.print()"
+        class="inline-flex items-center gap-2 rounded-xl bg-zinc-950 dark:bg-emerald-500 px-4 py-2 text-xs sm:text-sm font-semibold text-white dark:text-zinc-950 hover:bg-zinc-800 dark:hover:bg-emerald-400 transition-colors cursor-pointer"
+      >
+        <span>{t.cv.printBtn}</span>
+      </button>
+    </div>
+
+    <!-- Printable ATS-friendly Resume Card -->
+    <div class="print-container rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/60 p-8 sm:p-10 space-y-8 shadow-sm">
+      <header class="border-b border-zinc-200 dark:border-zinc-800 pb-6 space-y-2">
+        <h1 class="text-3xl font-bold text-zinc-950 dark:text-white">{PROFILE.name}</h1>
+        <p class="text-sm font-medium text-emerald-700 dark:text-emerald-400">
+          {lang === 'es'
+            ? 'Ingeniero Informático — Software Engineering, IA y Sistemas de Información'
+            : 'Computer Engineer — Software Engineering, AI & Information Systems'}
+        </p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-zinc-600 dark:text-zinc-400 pt-1">
+          <span>{PROFILE.location[lang]}</span>
+          <span>·</span>
+          <span>{PROFILE.email}</span>
+          <span>·</span>
+          <a href={PROFILE.socials.github} class="underline">github.com/dromcor</a>
+          <span>·</span>
+          <a href="https://dromcor.github.io" class="underline">dromcor.github.io</a>
+        </div>
+      </header>
+
+      <section class="space-y-2">
+        <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+          {t.cv.summaryTitle}
+        </h2>
+        <p class="text-sm leading-relaxed text-zinc-700 dark:text-zinc-300">
+          {t.hero.subheadline}
+        </p>
+      </section>
+
+      <section class="space-y-4">
+        <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+          {t.cv.projectsTitle}
+        </h2>
+        <div class="space-y-4">
+          {projects.map((p) => (
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 class="text-base font-bold text-zinc-950 dark:text-white">{p.data.title}</h3>
+                <span class="font-mono text-xs text-zinc-500">{p.data.year} · {p.data.category}</span>
+              </div>
+              <p class="text-sm text-zinc-700 dark:text-zinc-300">{p.data.summary}</p>
+              <p class="font-mono text-[11px] text-zinc-500">
+                Stack: {p.data.stack.join(' · ')}
+              </p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+          {t.cv.stackTitle}
+        </h2>
+        <div class="grid gap-2.5 sm:grid-cols-2 text-sm">
+          {PROFILE.stack.map((cat) => (
+            <div>
+              <strong class="text-zinc-900 dark:text-zinc-100">
+                {t.stack.categories[cat.id].title}:
+              </strong>{' '}
+              <span class="text-zinc-700 dark:text-zinc-300">{cat.items.join(', ')}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="grid gap-6 sm:grid-cols-2">
+        <div class="space-y-2">
+          <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            {t.cv.educationTitle}
+          </h2>
+          {PROFILE.education.map((edu) => (
+            <div class="text-sm space-y-0.5">
+              <div class="font-semibold text-zinc-950 dark:text-white">{edu.degree[lang]}</div>
+              <div class="text-zinc-600 dark:text-zinc-400">{edu.institution} ({edu.period})</div>
+            </div>
+          ))}
+        </div>
+
+        <div class="space-y-2">
+          <h2 class="font-mono text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            {t.cv.languagesTitle}
+          </h2>
+          <ul class="space-y-1 text-sm text-zinc-700 dark:text-zinc-300">
+            {PROFILE.languages.map((l) => (
+              <li>
+                <strong class="text-zinc-900 dark:text-zinc-100">{l.name[lang]}:</strong>{' '}
+                {l.level[lang]}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+    </div>
+  </section>
+</BaseLayout>
